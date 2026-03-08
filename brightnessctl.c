@@ -370,7 +370,7 @@ float val_to_percent(float val, struct device *d, bool rnd) {
 }
 
 unsigned long percent_to_val(float percent, struct device *d) {
-	return roundf(powf(percent / 100, p.exponent) * d->max_brightness);
+	return roundf(powf(fmaxf(percent, 0) / 100, p.exponent) * d->max_brightness);
 }
 
 void print_device(struct device *dev) {
