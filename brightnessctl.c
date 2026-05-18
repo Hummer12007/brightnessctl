@@ -393,9 +393,12 @@ unsigned int calc_value(struct device *d, struct value *val) {
 	if (val->sign == MINUS)
 		mod *= -1;
 	if (val->v_type == RELATIVE) {
-		mod = percent_to_val(val_to_percent(d->curr_brightness, d, false) + mod, d) - d->curr_brightness;
-		if (val->val != 0 && mod == 0)
-			mod = val->sign == PLUS ? 1 : -1;
+		long target = (long) val_to_percent(d->curr_brightness, d, true) + mod;
+		long step = mod < 0 ? -1 : 1;
+		long bound = step > 0 ? (long) d->max_brightness : 0;
+		while (new != bound && step * (long) val_to_percent(new, d, true) < step * target)
+			new += step;
+		goto apply;
 	}
 	new += mod;
 apply:
