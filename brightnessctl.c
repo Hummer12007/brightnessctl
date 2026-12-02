@@ -482,16 +482,20 @@ bool read_device(struct device *d, char *class, char *id) {
 	while ((ent = readdir(dirp))) {
 		if ((cur = !strcmp(ent->d_name, "brightness")) ||
 				!strcmp(ent->d_name, "max_brightness")) {
+			int result;
 			if (!(f = fopen(ent_path = dir_child(dev_path, ent->d_name), "r")))
 				goto fail;
-			clearerr(f);
-			if (fscanf(f, "%u", cur ? &d->curr_brightness : &d->max_brightness) == EOF) {
-				fprintf(stderr, "End-of-file reading %s of device '%s'.",
-						cur ? "brightness" : "max brightness", d->id);
+			errno = 0;
+			result = fscanf(f, "%u", cur ? &d->curr_brightness : &d->max_brightness);
+			if (ferror(f)) {
+				/* A hardware-controlled LED can have no current brightness to read. */
+				if (!(errno == ENODATA && cur && !strcmp(class, "leds")))
+					fprintf(stderr, "Error reading %s of device '%s': %s.\n",
+							cur ? "brightness" : "max brightness", d->id, strerror(errno));
 				error++;
-			} else if (ferror(f)) {
-				fprintf(stderr, "Error reading %s of device '%s': %s.",
-						cur ? "brightness" : "max brightness", d->id, strerror(errno));
+			} else if (result == EOF) {
+				fprintf(stderr, "End-of-file reading %s of device '%s'.\n",
+						cur ? "brightness" : "max brightness", d->id);
 				error++;
 			}
 			fclose(f);
